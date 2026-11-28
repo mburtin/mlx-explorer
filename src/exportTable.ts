@@ -12,6 +12,7 @@ import { Table } from "./common/table";
 import { rCode } from "./exportR";
 import { runFolder, toolFor } from "./modules";
 import { ParameterView, readResults } from "./modules/monolix/page/resultsTab";
+import { readTests, testExportTable } from "./modules/monolix/page/testsTab";
 import { ParameterSet, readParameters } from "./modules/simulx/page/parametersSection";
 
 interface ExportSettings {
@@ -189,7 +190,14 @@ async function readSection(
     return set === undefined ? undefined : fromTable(simulxTable(set, config));
   }
 
-  const results = await readResults(runFolder(projectUri, content, tool).uri);
+  const folder = runFolder(projectUri, content, tool).uri;
+  if (section === "tests") {
+    // setName is the card's title
+    const group = (await readTests(folder))?.find((one) => one.title === setName);
+    return group === undefined ? undefined : fromTable(testExportTable(group, config.digits));
+  }
+
+  const results = await readResults(folder);
   if (results === undefined) {
     return undefined;
   }

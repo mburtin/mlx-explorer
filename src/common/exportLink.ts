@@ -1,6 +1,6 @@
 import { escapeHtml } from "./webview";
 
-export type Section = "parameters" | "criteria" | "correlation" | "simulxParameters";
+export type Section = "parameters" | "criteria" | "correlation" | "tests" | "simulxParameters";
 
 const ICON =
   '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" ' +

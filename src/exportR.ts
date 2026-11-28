@@ -20,7 +20,8 @@ function variableName(table: ExportTable, projectUri: vscode.Uri, section: strin
   const run = rSafe(path.basename(projectUri.fsPath, path.extname(projectUri.fsPath)));
   // Simulx puts every parameter set on one card, so a fixed word would let a second copy
   // silently overwrite the first in the script. The table's title is the set's own name.
-  if (section === "simulxParameters") {
+  // Same for the tests, one card per test
+  if (section === "simulxParameters" || section === "tests") {
     return `${run}_${rSafe(table.title)}`;
   }
   return `${run}_${section === "criteria" ? "criteria" : "parameters"}`;
@@ -67,7 +68,9 @@ export function rCode(table: ExportTable, projectUri: vscode.Uri, section: strin
 
   const assignments = table.columns.map((column, index) => {
     const values = table.rows.map((row) => row[index] ?? "");
-    const numeric = column.format.kind !== "symbol" && column.format.kind !== "text";
+    // A bound such as <2.2e-16 has no numeric form: the column stays text rather than lose it
+    const numeric = column.format.kind !== "symbol" && column.format.kind !== "text" &&
+      !values.some((value) => value.trim().startsWith("<"));
     return `  ${names[index].padEnd(pad)} = ${rVector(values, numeric)},`;
   });
 

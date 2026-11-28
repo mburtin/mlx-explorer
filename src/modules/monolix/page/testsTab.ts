@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
+import { renderExportLink } from "../../../common/exportLink";
 import { readTable } from "../../../common/files";
+import { ExportColumn, ExportTable } from "../../../common/svgTable";
 import { formatSignificant, Table } from "../../../common/table";
 import { escapeHtml, infoIcon, stripe } from "../../../common/webview";
 
@@ -74,6 +76,32 @@ const HEADERS: Record<string, string> = {
 };
 
 const NUMERIC = ["coeff", "statistics", "p-value"];
+// Names typeset as symbols in an export, like the parameters table's
+const SYMBOLS = ["parameter", "eta", "eta1", "eta2"];
+
+// fixedEffects.txt suffixes its columns with the FIM method: statistics(sa)
+function columnKeys(table: Table): string[] {
+  return table.columns.map((column) => column.trim().replace(/\(.*\)$/, ""));
+}
+
+// A p-value may be written as a bound (<2.2e-16)
+function isSignificant(raw: string): boolean {
+  return raw !== "" && Number(raw.replace(/^</, "")) < SIGNIFICANCE;
+}
+
+// The card's table as the export renders it: same columns, same bold p-values
+export function testExportTable(group: TestGroup, digits: number): ExportTable {
+  const keys = columnKeys(group.table);
+  const columns = keys.map((key, index): ExportColumn => ({
+    header: HEADERS[key] ?? group.table.columns[index],
+    format: NUMERIC.includes(key)
+      ? { kind: "significant", digits }
+      : { kind: SYMBOLS.includes(key) ? "symbol" : "text" },
+    boldBelow: key === "p-value" ? SIGNIFICANCE : undefined,
+  }));
+  const rows = group.table.rows.map((row) => keys.map((_, column) => (row[column] ?? "").trim()));
+  return { title: group.title, columns, rows };
+}
 
 // Reads the Tests folder, one group per card; undefined when Monolix wrote no test
 export async function readTests(results: vscode.Uri): Promise<TestGroup[] | undefined> {
@@ -109,15 +137,12 @@ function cell(raw: string, key: string): string {
     return `<td>${escapeHtml(value)}</td>`;
   }
   const empty = value === "" ? " empty" : "";
-  const sig = key === "p-value" && value !== "" && Number(value.replace(/^</, "")) < SIGNIFICANCE
-    ? " sig"
-    : "";
+  const sig = key === "p-value" && isSignificant(value) ? " sig" : "";
   return `<td class="num${empty}${sig}" title="${escapeHtml(value)}">${escapeHtml(formatStat(value))}</td>`;
 }
 
-function renderTest(group: TestGroup): string {
-  // fixedEffects.txt suffixes its columns with the FIM method: statistics(sa)
-  const keys = group.table.columns.map((column) => column.trim().replace(/\(.*\)$/, ""));
+function renderTest(group: TestGroup, projectUri: string): string {
+  const keys = columnKeys(group.table);
   const head = keys
     .map((key, index) => {
       const label = escapeHtml(HEADERS[key] ?? group.table.columns[index]);
@@ -136,12 +161,13 @@ function renderTest(group: TestGroup): string {
   return `<section class="card">
     <details open>
       <summary class="card-head"><span class="chevron">&#9654;</span><h2>${escapeHtml(group.title)}</h2>${infoIcon(group.hint)}</summary>
+      ${renderExportLink(projectUri, "tests", group.title)}
       <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     </details>
   </section>`;
 }
 
 // Renders the whole Tests tab: one card per test
-export function renderTests(groups: TestGroup[]): string {
-  return groups.map(renderTest).join("");
+export function renderTests(groups: TestGroup[], projectUri: string): string {
+  return groups.map((group) => renderTest(group, projectUri)).join("");
 }

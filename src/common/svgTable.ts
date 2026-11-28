@@ -19,6 +19,8 @@ export interface ExportColumn {
   format: CellFormat;
   /** Adjacent columns sharing a group get one spanning label and a rule above them. */
   group?: string;
+  /** A value under this threshold is set in bold, like a significant p-value. */
+  boldBelow?: number;
 }
 
 export interface ExportTable {
@@ -160,6 +162,10 @@ function cellPiece(raw: string, format: CellFormat): Piece {
     case "symbol":
       return labelPiece(parseSymbol(raw));
     case "significant":
+      // A value written as text (<2.2e-16) is shown as written
+      if (raw.trim() !== "" && !Number.isFinite(Number(raw))) {
+        return plain(raw.trim());
+      }
       return numberPiece(formatSignificant(raw, format.digits));
     case "fixed":
       return plain(raw.trim() === "" ? EMPTY_CELL : formatFixed(raw, format.decimals));
@@ -278,7 +284,10 @@ export function renderSvgTable(table: ExportTable, options: SvgOptions): Rendere
   body.forEach((row, rowIndex) => {
     const baseline = y + rowIndex * ROW + ROW / 2 + BASE;
     row.forEach((piece, index) => {
-      parts.push(textAt(anchorX(index), baseline, anchor(index), piece));
+      const raw = (table.rows[rowIndex][index] ?? "").trim();
+      const limit = table.columns[index].boldBelow;
+      const bold = limit !== undefined && raw !== "" && Number(raw.replace(/^</, "")) < limit;
+      parts.push(textAt(anchorX(index), baseline, anchor(index), piece, bold ? "600" : ""));
     });
   });
   y += body.length * ROW;

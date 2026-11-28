@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.7.1]
+- Add the export (PNG, SVG, R code) of the tables in the Monolix Tests tab
+- Remove 'Rename' option with multiple selection
+
 ## [1.7.0]
 - Add the `mlx-explorer.excludeArchive` setting to ignore the projects stored in an `archive` folder
 - Update the RSE and shrinkage color code: yellow, then orange above 60 %, red above 80 % (RSE yellow now starts at 40 %)

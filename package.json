@@ -245,7 +245,7 @@
         },
         {
           "command": "mlx-explorer.renameRun",
-          "when": "viewItem == monolixProject || viewItem == simulxProject",
+          "when": "(viewItem == monolixProject || viewItem == simulxProject) && !listMultiSelection",
           "group": "2_run@1"
         }
       ],
